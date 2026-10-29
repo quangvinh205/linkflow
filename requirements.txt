@@ -1,0 +1,7 @@
+fastapi==0.162.0
+uvicorn==0.54.0
+yt-dlp[default]==2026.10.26
+cryptography==50.0.2
+httpx==0.28.1
+websockets==17.3
+playwright==1.64.1
