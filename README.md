@@ -2,6 +2,8 @@
 
 Ứng dụng web tải video cá nhân chạy cục bộ trên máy tính bằng Python, giao diện tiếng Việt, xuất chuẩn **MP4 (H.264 / AAC)** và quản lý hàng đợi trực quan tại `http://127.0.0.1:8000`.
 
+![Giao diện LinkFlow](docs/preview.png)
+
 ## Tính năng chính
 
 - **Hỗ trợ nhiều nền tảng:** YouTube, Douyin, TikTok, Facebook, Instagram, Bilibili (nhận tối đa 50 link/lượt, hỗ trợ dán trực tiếp đoạn văn bản chia sẻ chứa link).
@@ -49,6 +51,7 @@ Nếu cổng `8000` đang bận, đổi cổng bằng:
 ```text
 linkflow/
 ├── app/                 # Mã nguồn backend FastAPI, worker, adapter và giao diện web (app/static/)
+├── docs/                # Ảnh minh họa giao diện cho README
 ├── requirements/        # Phụ thuộc bổ sung cho Douyin (F2)
 ├── requirements.txt     # Thư viện Python chính
 ├── run.py               # Điểm khởi chạy server uvicorn
