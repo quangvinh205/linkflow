@@ -6,6 +6,8 @@ Downloads/
 *.pyc
 *.log
 .test-tmp/
+tests/
+requirements/dev.txt
 logs/
 .env
 .env.*
