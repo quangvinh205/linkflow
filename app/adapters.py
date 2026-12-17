@@ -65,7 +65,11 @@ def choose_format(quality, ffmpeg=True):
     height = "" if quality == "best" else f"[height<={int(quality)}]"
     protocol = "[protocol^=http]"
     if ffmpeg:
-        return f"bestvideo{height}{protocol}+bestaudio{protocol}/best{height}{protocol}/best{height}[protocol=m3u8_native]"
+        return (
+            f"bestvideo{height}[vcodec^=avc1]{protocol}+bestaudio[acodec^=mp4a]{protocol}/"
+            f"bestvideo{height}{protocol}+bestaudio{protocol}/"
+            f"best{height}{protocol}/best{height}[protocol=m3u8_native]"
+        )
     return f"best{height}{protocol}/best{height}[protocol=m3u8_native]"
 
 
@@ -75,7 +79,7 @@ def ydl_options(platform, quality="best", progress=None, job_id=None):
         "noplaylist": True, "skip_download": False, "cachedir": False,
         "socket_timeout": 25, "retries": 2, "fragment_retries": 2,
         "extractor_retries": 1, "proxy": "", "windowsfilenames": True,
-        "hls_prefer_native": True, "concurrent_fragment_downloads": 1,
+        "hls_prefer_native": True, "concurrent_fragment_downloads": 4,
         "format": choose_format(quality, bool(shutil.which("ffmpeg"))),
         "merge_output_format": "mp4", "overwrites": False,
         "max_filesize": 4 * 1024 ** 3,
