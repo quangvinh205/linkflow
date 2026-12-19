@@ -82,7 +82,6 @@ def ydl_options(platform, quality="best", progress=None, job_id=None):
         "hls_prefer_native": True, "concurrent_fragment_downloads": 4,
         "format": choose_format(quality, bool(shutil.which("ffmpeg"))),
         "merge_output_format": "mp4", "overwrites": False,
-        "max_filesize": 4 * 1024 ** 3,
         # Do not load arbitrary config/plugins supplied outside this app.
         "allowed_extractors": ["default", "-generic"],
         "js_runtimes": {"node": {}} if shutil.which("node") else {},

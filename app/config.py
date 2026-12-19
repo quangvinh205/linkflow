@@ -17,6 +17,25 @@ ACTIVE = {"pending", "inspecting", "queued", "downloading", "processing", "retry
 TERMINAL = {"completed", "failed", "canceled", "waiting_auth"}
 
 
+def _extend_tool_path():
+    current = os.environ.get("PATH", "")
+    entries = current.split(os.pathsep) if current else []
+    lowered = {os.path.normcase(p) for p in entries}
+    extra = []
+    for base in (ROOT.parent / "tools", Path(r"D:\Antigravity_Data\tools")):
+        for candidate in (base / "ffmpeg" / "bin", base / "nodejs"):
+            if candidate.is_dir():
+                text = str(candidate)
+                if os.path.normcase(text) not in lowered:
+                    extra.append(text)
+                    lowered.add(os.path.normcase(text))
+    if extra:
+        os.environ["PATH"] = os.pathsep.join(extra + entries)
+
+
+_extend_tool_path()
+
+
 def prepare():
     DATA.mkdir(parents=True, exist_ok=True)
     DOWNLOADS.mkdir(parents=True, exist_ok=True)

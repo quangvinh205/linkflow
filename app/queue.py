@@ -6,6 +6,10 @@ import time
 
 from . import config, store
 
+INSPECT_TIMEOUT = 120
+STALL_TIMEOUT = 180
+PROCESSING_TIMEOUT = 1800
+
 
 def stop_process(process):
     if process.poll() is not None:
@@ -29,6 +33,7 @@ class Supervisor:
     def __init__(self):
         self.stop_event = threading.Event()
         self.children = {}
+        self.activity = {}
         self.lock = threading.RLock()
         self.thread = threading.Thread(target=self.run, name="linkflow-scheduler", daemon=True)
 
@@ -36,22 +41,43 @@ class Supervisor:
         store.recover()
         self.thread.start()
 
+    def _is_timed_out(self, job_id, job, started, now):
+        state = job["state"] if job else ""
+        marker = (state, job["downloaded"] if job else 0, job["message"] if job else "")
+        last_marker, last_active = self.activity.get(job_id, (marker, started))
+        if marker != last_marker:
+            last_active = now
+            self.activity[job_id] = (marker, last_active)
+        elif job_id not in self.activity:
+            self.activity[job_id] = (marker, last_active)
+        if state == "inspecting":
+            return now - started > INSPECT_TIMEOUT
+        if state == "downloading":
+            return now - last_active > STALL_TIMEOUT
+        if state == "processing":
+            return now - last_active > PROCESSING_TIMEOUT
+        return False
+
     def run(self):
         while not self.stop_event.wait(.5):
             with self.lock:
+                now = time.monotonic()
                 for job_id, (process, started) in list(self.children.items()):
                     job = store.get(job_id)
                     if job and job["state"] == "canceled":
                         stop_process(process)
-                    timeout = 120 if job and job["state"] == "inspecting" else 1800
-                    if time.monotonic() - started > timeout:
+                    if self._is_timed_out(job_id, job, started, now):
                         stop_process(process)
-                        store.update(job_id, state="failed", error_code="TIMEOUT", message="Nguồn phản hồi quá lâu. Hãy thử lại hoặc cập nhật phiên truy cập.", speed=0)
+                        msg = ("Kết nối tải bị treo quá lâu. Bạn có thể thử lại để tải tiếp."
+                               if job and job["state"] == "downloading"
+                               else "Nguồn phản hồi quá lâu. Hãy thử lại hoặc cập nhật phiên truy cập.")
+                        store.update(job_id, state="failed", error_code="TIMEOUT", message=msg, speed=0, eta=None)
                     if process.poll() is not None:
                         current = store.get(job_id)
                         if current and current["state"] in {"inspecting", "downloading", "processing"}:
                             store.update(job_id, state="failed", error_code="WORKER_EXIT", message="Worker dừng ngoài dự kiến. Bạn có thể thử lại.", speed=0)
                         del self.children[job_id]
+                        self.activity.pop(job_id, None)
                 limit = store.settings()["concurrency"]
                 while len(self.children) < limit and not self.stop_event.is_set():
                     job = store.claim()
@@ -62,7 +88,9 @@ class Supervisor:
                         process = subprocess.Popen([sys.executable, "-m", "app.engine_worker", job["id"], job["mode"]],
                                                    cwd=config.ROOT, env=os.environ.copy(), stdin=subprocess.DEVNULL,
                                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kwargs)
-                        self.children[job["id"]] = (process, time.monotonic())
+                        started = time.monotonic()
+                        self.children[job["id"]] = (process, started)
+                        self.activity.pop(job["id"], None)
                     except OSError:
                         store.update(job["id"], state="failed", error_code="WORKER_START", message="Không khởi động được worker tải.")
 
@@ -72,6 +100,7 @@ class Supervisor:
             if child:
                 stop_process(child[0])
                 del self.children[job_id]
+            self.activity.pop(job_id, None)
             store.update(job_id, state="canceled", message="Đã hủy tác vụ", speed=0, eta=None)
 
     def close(self):
@@ -81,4 +110,5 @@ class Supervisor:
             for process, _ in self.children.values():
                 stop_process(process)
             self.children.clear()
+            self.activity.clear()
         # Active records intentionally survive and are recovered at next start.

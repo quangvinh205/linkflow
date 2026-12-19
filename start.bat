@@ -1,5 +1,7 @@
 @echo off
 cd /d "%~dp0"
+if exist "%~dp0..\tools\ffmpeg\bin" set "PATH=%~dp0..\tools\ffmpeg\bin;%PATH%"
+if exist "%~dp0..\tools\nodejs" set "PATH=%~dp0..\tools\nodejs;%PATH%"
 if exist "D:\Antigravity_Data\tools\ffmpeg\bin" set "PATH=D:\Antigravity_Data\tools\ffmpeg\bin;%PATH%"
 if exist "D:\Antigravity_Data\tools\nodejs" set "PATH=D:\Antigravity_Data\tools\nodejs;%PATH%"
 if not exist ".venv\Scripts\python.exe" (
